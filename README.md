@@ -460,12 +460,16 @@ Two regression algorithms were evaluated using synthetic trip patterns:
 The Random Forest model was selected for production deployment due to its superior non-linear fitting and robustness against traffic noise.
 
 ### 5.3 Evaluation Metrics & Performance
-Evaluated on an independent 20% holdout test dataset:
+The raw synthetic dataset (`ai-ml/dataset/raw/clean_data.csv`, 2,000 samples) was processed and partitioned into an 80/20 train/test split:
+* **Training set**: `ai-ml/dataset/processed/train.csv` (1,600 samples)
+* **Holdout test set**: `ai-ml/dataset/processed/test.csv` (400 samples)
+
+Evaluation on the independent 20% holdout test dataset:
 
 | Model | MAE (Minutes) | RMSE (Minutes) | $R^2$ Score |
 | :--- | :---: | :---: | :---: |
-| Linear Regression Baseline | 3.22 min | 4.02 min | 0.887 |
-| **Random Forest (Production)** | **3.08 min** | **3.89 min** | **0.895** |
+| Linear Regression Baseline | 3.08 min | 3.82 min | 0.8871 |
+| **Random Forest (Production)** | **3.42 min** | **4.18 min** | **0.8653** |
 
 ### 5.4 FastAPI Microservice Integration
 The trained model and metadata are serialized via `joblib` into `model.pkl`, `scaler.pkl`, and `model_metadata.json`, and served through a lightweight **FastAPI** service running with **Uvicorn** on port 8000.
@@ -480,6 +484,34 @@ The trained model and metadata are serialized via `joblib` into `model.pkl`, `sc
   3. Express sends inference payload to FastAPI (`POST http://localhost:8000/predict`).
   4. FastAPI calculates delay and returns prediction alongside confidence score.
   5. Express logs prediction into `trip_delay_predictions` for accuracy tracking and returns output to frontend.
+
+---
+
+### 5.5 RoadRunner Intelligence (Gemini AI Operational Copilot)
+
+RoadRunner Intelligence introduces an automated reasoning and operational intelligence layer powered by **Google Gemini** and deterministic SQL rules:
+
+1. **Ask Your Fleet (Natural Language Analytics)**:
+   - Fleet managers query fleet data in plain conversational English (e.g., *"Which vehicles have the highest fuel costs?"*, *"Show routes with severe delays"*).
+   - Gemini translates natural language into read-only MySQL `SELECT` queries validated against destructive operations or SQL injection attempts.
+   - Query results are synthesized by Gemini into concise, number-accurate answers.
+
+2. **Fleet Risk Detection Engine**:
+   - Continuous rule-based engine evaluating 5 operational risk classes:
+     - **Fuel Anomaly**: Sudden spikes in cost per litre or consumption relative to historical baseline.
+     - **Route Risk**: Corridors with average delays exceeding 15–25 minutes across recorded trips.
+     - **Vehicle Health Risk**: Overdue preventative maintenance or imminent service due dates.
+     - **Driver Risk**: Drivers experiencing repeated schedule variances or incident correlations.
+     - **Cost Anomaly**: Assets exceeding 1.8× fleet average fuel expenditure.
+
+3. **AI Root Cause Investigation**:
+   - Deep-dive analysis for any detected risk event.
+   - Retrieves live database telemetry and baseline history.
+   - Gemini generates structured findings: **What Happened**, **Contributing Factors** (strictly grounded in DB evidence), and **Recommended Actions**.
+
+4. **AI Fleet Report Generator**:
+   - Single-button generation of an executive briefing synthesizing fleet readiness, trip completion rates, fuel expenditures, and strategic recommendations.
+   - One-click print/PDF export formatted for stakeholder reviews.
 
 ---
 
@@ -530,6 +562,11 @@ The trained model and metadata are serialized via `joblib` into `model.pkl`, `sc
 * `POST /api/predictions/delay` — Trigger AI delay prediction microservice and persist record.
 * `GET /api/predictions/delay` — Retrieve historical prediction logs.
 * `GET /api/schema` — Retrieve full relational schema metadata, tables, columns, and FDs.
+* `GET /api/intelligence/status` — Check Gemini LLM configuration status and active capabilities.
+* `POST /api/intelligence/ask` — Natural language query execution (translates prompt to SQL, executes query, synthesizes answer).
+* `GET /api/intelligence/risks` — Proactive risk detection across fuel, routes, maintenance, drivers, and costs.
+* `POST /api/intelligence/investigate` — Evidence-grounded root cause investigation on a specific risk event.
+* `GET /api/intelligence/report` — Comprehensive fleet intelligence briefing and strategic action plan.
 
 ---
 
@@ -542,6 +579,7 @@ The frontend is built with **React 19**, **Vite**, and **Tailwind CSS**, featuri
 * **Trip Dispatcher**: Modal-driven trip scheduling with live driver/vehicle availability checks.
 * **Traffic Monitor**: Incident tracker with severity badges and resolution triggers.
 * **AI Prediction Studio**: Interactive delay estimator displaying predicted minutes, delay categories (On-Time, Minor, Heavy), and confidence scores.
+* **RoadRunner AI Copilot (`/intelligence`)**: Playful Geometric interface featuring Ask Your Fleet (natural language query bar with sample pills), automated Risk Feed with 1-click AI Investigations, and an Executive Fleet Intelligence Report with PDF export.
 * **SQL Query & Schema Inspector**: Live explorer displaying table definitions, primary/foreign key relationships, and underlying SQL queries with runtime outputs.
 
 ---
@@ -576,6 +614,7 @@ DATABASE_URL="mysql://root:yourpassword@localhost:3306/roadrunner"
 PORT=5000
 AI_SERVICE_URL="http://localhost:8000"
 JWT_SECRET="roadrunner-secret-2026"
+GEMINI_API_KEY="your_google_gemini_api_key" # Optional: enables deep LLM reasoning; defaults to heuristic rules if unset
 ```
 3. Install dependencies:
 ```bash

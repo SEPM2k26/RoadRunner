@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import numpy as np
 import joblib
+from typing import Optional, Dict, Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -67,7 +68,7 @@ class PredictionInput(BaseModel):
 class PredictionOutput(BaseModel):
     predicted_delay:  float
     model_version:    str
-    confidence:       float | None
+    confidence:       Optional[float] = None
     features_used:    dict
 
 

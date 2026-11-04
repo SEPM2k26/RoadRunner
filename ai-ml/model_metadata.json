@@ -1,6 +1,12 @@
 {
   "model": "RandomForestRegressor",
+  "model_class": "RandomForestRegressor",
   "version": "v1",
+  "data_source": "dataset/raw/clean_data.csv",
+  "train_file": "dataset/processed/train.csv",
+  "test_file": "dataset/processed/test.csv",
+  "train_samples": 1600,
+  "test_samples": 400,
   "features": [
     "route_distance",
     "departure_hour",
@@ -11,28 +17,26 @@
     "is_weekend"
   ],
   "target": "delay_minutes",
-  "train_samples": 1600,
-  "test_samples": 400,
   "metrics": {
     "linear_regression": {
-      "mae": 3.231588821633517,
-      "rmse": 4.035362447296002,
-      "r2": 0.8661950379421888
+      "mae": 3.0774044376654763,
+      "rmse": 3.8223425638169353,
+      "r2": 0.8871186603902855
     },
     "random_forest": {
-      "mae": 3.460169437979216,
-      "rmse": 4.302636179792468,
-      "r2": 0.8478834831508192
+      "mae": 3.422183406111575,
+      "rmse": 4.176003584917076,
+      "r2": 0.8652636844098425
     }
   },
   "feature_importances": {
-    "route_distance": 0.1753,
-    "departure_hour": 0.0096,
-    "day_of_week": 0.0139,
-    "historical_avg_delay": 0.1131,
-    "active_incidents": 0.5779,
-    "is_peak_hour": 0.1066,
-    "is_weekend": 0.0035
+    "route_distance": 0.1436,
+    "departure_hour": 0.009,
+    "day_of_week": 0.0116,
+    "historical_avg_delay": 0.1101,
+    "active_incidents": 0.6041,
+    "is_peak_hour": 0.1184,
+    "is_weekend": 0.0031
   },
-  "note": "Trained on 2000 synthetic samples. Real deployment should use historical trip + incident data from MySQL."
+  "note": "Trained on 1600 samples, evaluated on 400 holdout test samples. Dataset generated and preprocessed into raw clean_data.csv and processed train/test splits."
 }

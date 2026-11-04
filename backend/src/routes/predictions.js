@@ -39,7 +39,7 @@ router.post('/delay', async (req, res) => {
       route_distance: route.distanceKm,
       departure_hour: departureHour,
       day_of_week: dayAdjusted,
-      historical_avg_delay: histAgg._avg.delayMinutes ?? 5,
+      historical_avg_delay: histAgg?._avg?.delayMinutes ?? 5,
       active_incidents: activeIncidents,
     };
 
@@ -56,7 +56,7 @@ router.post('/delay', async (req, res) => {
     } catch (aiErr) {
       console.warn('AI service unavailable, using fallback heuristic:', aiErr.message);
       // Fallback heuristic: base delay from history + incident penalty
-      predictedDelay = (histAgg._avg.delayMinutes ?? 5) + activeIncidents * 3;
+      predictedDelay = (histAgg?._avg?.delayMinutes ?? 5) + activeIncidents * 3;
     }
 
     // Store prediction in MySQL
@@ -68,7 +68,7 @@ router.post('/delay', async (req, res) => {
         routeDistance:      route.distanceKm,
         departureHour:      departureHour,
         dayOfWeek:          dayAdjusted,
-        historicalAvgDelay: histAgg._avg.delayMinutes ?? 5,
+        historicalAvgDelay: histAgg?._avg?.delayMinutes ?? 5,
         activeIncidents:    activeIncidents,
         predictedDelay:     predictedDelay,
         modelVersion:       modelVersion,

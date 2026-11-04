@@ -31,6 +31,7 @@ app.use('/api/incidents', require('./routes/incidents'));
 app.use('/api/reports',     require('./routes/reports'));
 app.use('/api/predictions', require('./routes/predictions'));
 app.use('/api/schema',      require('./routes/schema'));
+app.use('/api/intelligence', require('./routes/intelligence'));
 
 // ─── Health Check ─────────────────────────────────────────────
 app.get('/', (req, res) => {

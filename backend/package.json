@@ -11,14 +11,16 @@
     "prisma:studio": "npx prisma studio",
     "seed": "node src/seed.js",
     "db:seed": "node src/seed.js",
-    "test": "npm run test:api",
-    "test:api": "npx node --test tests/person2.api.test.mjs"
+    "test": "node --test tests/geminiClient.test.mjs tests/riskRules.test.mjs tests/nlQuery.test.mjs tests/investigationAndReport.test.mjs tests/intelligenceRouter.test.mjs",
+    "test:integration": "node --test tests/person2.api.test.mjs",
+    "test:api": "npm run test:integration"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "axios": "^1.20.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",

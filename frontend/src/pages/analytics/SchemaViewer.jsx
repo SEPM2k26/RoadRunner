@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { schemaAPI } from '../../api';
 import { Spinner, ErrorMsg, PageHeader, CandyIcon } from '../../components/UI';
-import { Database, Link, Key, Info, Sparkles, Layers, ArrowRight } from 'lucide-react';
+import { Database, Link, Key, Info, Layers, ArrowRight } from 'lucide-react';
 
 function TableCard({ table, selected, onSelect }) {
   const pks = table.columns.filter(c => c.pk);

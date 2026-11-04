@@ -5,7 +5,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   Cell, CartesianGrid,
 } from 'recharts';
-import { BarChart3, RefreshCw, Terminal, Fuel, Users, Map, AlertTriangle, Wrench, CheckCircle } from 'lucide-react';
+import { RefreshCw, Terminal, Fuel, Users, Map, AlertTriangle, Wrench, CheckCircle } from 'lucide-react';
 
 const POP_PALETTE = ['#8B5CF6', '#F472B6', '#FBBF24', '#34D399', '#38BDF8', '#FB7185', '#A78BFA'];
 

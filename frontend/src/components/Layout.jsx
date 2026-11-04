@@ -26,7 +26,8 @@ const navSections = [
   {
     title: 'Intelligence & Schema',
     items: [
-      { to: '/dashboard',  icon: LayoutDashboard, label: 'Overview',     iconColor: 'bg-sky-200' },
+      { to: '/dashboard',    icon: LayoutDashboard, label: 'Overview',     iconColor: 'bg-sky-200' },
+      { to: '/intelligence', icon: Sparkles,        label: 'AI Copilot',   iconColor: 'bg-amber-200' },
       { to: '/reports',    icon: BarChart3,        label: 'SQL Reports',  iconColor: 'bg-emerald-200' },
       { to: '/predict',    icon: Brain,            label: 'AI Predictor', iconColor: 'bg-purple-200' },
       { to: '/schema',     icon: Database,         label: 'ER Schema',    iconColor: 'bg-yellow-200' },

@@ -88,3 +88,12 @@ export const predictionsAPI = {
 export const schemaAPI = {
   get: () => api.get('/schema'),
 };
+
+
+export const intelligenceAPI = {
+  status:      ()       => api.get('/intelligence/status'),
+  ask:         (query)  => api.post('/intelligence/ask', { query }),
+  risks:       ()       => api.get('/intelligence/risks'),
+  investigate: (risk)   => api.post('/intelligence/investigate', { risk }),
+  report:      ()       => api.get('/intelligence/report'),
+};

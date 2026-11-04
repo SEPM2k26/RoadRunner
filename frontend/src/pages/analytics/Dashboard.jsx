@@ -3,7 +3,7 @@ import { reportsAPI } from '../../api';
 import { Spinner, ErrorMsg, PageHeader, CandyIcon } from '../../components/UI';
 import {
   Truck, Users, Route, CalendarDays,
-  AlertTriangle, Fuel, Clock, TrendingUp, Sparkles, Terminal
+  AlertTriangle, Fuel, Clock, TrendingUp, Terminal
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,

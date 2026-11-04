@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { predictionsAPI, routesAPI, vehiclesAPI } from '../../api';
-import { Spinner, ErrorMsg, PageHeader, CandyIcon } from '../../components/UI';
+import { Spinner, PageHeader, CandyIcon } from '../../components/UI';
 import { Brain, Zap, History, AlertCircle, Sparkles, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 
 function delayLabel(min) {
@@ -13,11 +13,11 @@ function delayLabel(min) {
 export default function PredictionPage() {
   const [routes,   setRoutes]   = useState([]);
   const [vehicles, setVehicles] = useState([]);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     routeId:     '',
     vehicleId:   '',
     scheduledAt: new Date(Date.now() + 3600000).toISOString().slice(0, 16),
-  });
+  }));
   const [result,  setResult]  = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);

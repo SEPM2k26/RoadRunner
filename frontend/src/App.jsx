@@ -1,4 +1,4 @@
-﻿import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import Layout from './components/Layout';
 
@@ -13,6 +13,7 @@ import Dashboard      from './pages/analytics/Dashboard';
 import Reports        from './pages/analytics/Reports';
 import PredictionPage from './pages/analytics/PredictionPage';
 import SchemaViewer   from './pages/analytics/SchemaViewer';
+import IntelligencePage from './pages/analytics/IntelligencePage';
 
 export default function App() {
   return (
@@ -36,7 +37,8 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="reports"   element={<Reports />} />
           <Route path="predict"   element={<PredictionPage />} />
-          <Route path="schema"    element={<SchemaViewer />} />
+          <Route path="schema"       element={<SchemaViewer />} />
+          <Route path="intelligence" element={<IntelligencePage />} />
         </Route>
       </Routes>
     </BrowserRouter>

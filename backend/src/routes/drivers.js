@@ -13,6 +13,8 @@ function formatDriver(d) {
 function parseDriverPayload(body) {
   const data = { ...body };
   delete data.address; // address is not a column in MySQL driver schema
+  delete data.dateOfBirth;
+  delete data.date_of_birth;
   if (data.name && (!data.firstName || !data.lastName)) {
     const parts = data.name.trim().split(/\s+/);
     data.firstName = parts[0] || 'Driver';

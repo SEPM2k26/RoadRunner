@@ -8,6 +8,7 @@ function formatVehicle(v) {
     ...v,
     registrationNumber: v.registrationNo,
     odometer: v.odometerKm,
+    year: v.manufactureYear,
   };
 }
 
@@ -21,7 +22,15 @@ function parseVehiclePayload(body) {
     data.odometerKm = data.odometer;
   }
   delete data.odometer;
-  if (data.year !== undefined) data.year = Number(data.year);
+  if (data.year !== undefined && data.manufactureYear === undefined) {
+    data.manufactureYear = Number(data.year);
+  }
+  delete data.year;
+  if (data.manufactureYear !== undefined && data.manufactureYear !== null && data.manufactureYear !== '') {
+    data.manufactureYear = Number(data.manufactureYear);
+  } else if (data.manufactureYear === '' || data.manufactureYear === null) {
+    delete data.manufactureYear;
+  }
   if (data.capacity !== undefined) data.capacity = Number(data.capacity);
   if (data.odometerKm !== undefined) data.odometerKm = Number(data.odometerKm);
   return data;

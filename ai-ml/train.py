@@ -23,6 +23,8 @@ Evaluation:
 """
 
 import sys
+from pathlib import Path
+
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
@@ -180,8 +182,9 @@ def train_and_evaluate():
     print(f"\n  [Selected] Best model: {winner}")
 
     # -- Save model ---------------------------------------------
-    joblib.dump(rf, 'model.pkl')
-    joblib.dump(StandardScaler(), 'scaler.pkl')  # scaler not needed for RF but saved for LR parity
+    base_dir = Path(__file__).resolve().parent
+    joblib.dump(rf, base_dir / 'model.pkl')
+    joblib.dump(StandardScaler(), base_dir / 'scaler.pkl')
 
     # Save metadata
     metadata = {
@@ -198,7 +201,7 @@ def train_and_evaluate():
             'Real deployment should use historical trip + incident data from MySQL.'
         ),
     }
-    with open('model_metadata.json', 'w') as f:
+    with open(base_dir / 'model_metadata.json', 'w') as f:
         json.dump(metadata, f, indent=2)
 
     print("\n[Saved] model.pkl and model_metadata.json saved successfully!")

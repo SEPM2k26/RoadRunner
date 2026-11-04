@@ -1,7 +1,7 @@
 # 🚛 RoadRunner — Intelligent Traffic & Fleet Management System
 
 > **A Comprehensive Enterprise-Grade DBMS & Machine Learning Web Application**  
-> *Developed for Advanced Database Management Systems (SEPM2k26)*
+> *Developed for Advanced Database Management Systems
 
 ---
 
@@ -20,18 +20,19 @@
    - [Database Security & Integrity](#48-database-security--integrity)
 5. [AI / Machine Learning Feature: Trip Delay Prediction](#5-ai--machine-learning-feature-trip-delay-prediction)
    - [Feature Engineering & Preprocessing](#51-feature-engineering--preprocessing)
-   - [Model Training & Comparison (Random Forest vs. Gradient Boosting)](#52-model-training--comparison)
+   - [Model Training & Comparison (Random Forest vs. Linear Baseline)](#52-model-training--comparison)
    - [Evaluation Metrics & Performance](#53-evaluation-metrics--performance)
-   - [Flask Microservice Integration](#54-flask-microservice-integration)
+   - [FastAPI Microservice Integration](#54-fastapi-microservice-integration)
 6. [Full REST API Specification](#6-full-rest-api-specification)
 7. [Frontend Architecture & UI Modules](#7-frontend-architecture--ui-modules)
 8. [Installation & Setup Guide](#8-installation--setup-guide)
+9. [Authors & Subsystem Documentation](#9-authors--subsystem-documentation)
 
 ---
 
 ## 1. Project Overview & Objectives
 
-**RoadRunner** is an end-to-end web platform engineered to modernize transportation logistics, vehicle maintenance, transit dispatching, and real-time traffic disruption mitigation. It bridges **relational database theory (MySQL)**, **modern distributed web architecture (Node.js/Express + React)**, and **predictive machine learning (Python/scikit-learn)** into a unified ecosystem.
+**RoadRunner** is an end-to-end web platform engineered to modernize transportation logistics, vehicle maintenance, transit dispatching, and real-time traffic disruption mitigation. It bridges **relational database theory (MySQL)**, **modern distributed web architecture (Node.js/Express + React)**, and **predictive machine learning (Python/FastAPI/scikit-learn)** into a unified ecosystem.
 
 ### Core Objectives
 * **Relational Rigor**: Implement rigorous DBMS concepts including EER modeling, schema decomposition to Boyce-Codd Normal Form (BCNF), multi-table joins, correlated subqueries, analytical window functions, ACID-compliant transactions, and automated database triggers.
@@ -48,7 +49,7 @@ The system architecture cleanly partitions responsibilities across three members
 | :--- | :--- | :--- | :--- |
 | **Person 1** | **Fleet & Resource Management** | • `vehicles`<br>• `drivers`<br>• `fuel_logs`<br>• `maintenance_records` | • Full CRUD for fleet assets<br>• Driver licensing compliance tracker<br>• Fuel consumption and cost analytics<br>• Service scheduling and maintenance alert triggers |
 | **Person 2** | **Transit Operations & Traffic Control** | • `routes`<br>• `trips`<br>• `traffic_incidents` | • Route path and distance registry<br>• Multi-entity trip dispatching system<br>• Real-time incident logging and impact estimation<br>• ACID transaction state transitions |
-| **Person 3** | **Analytics, AI/ML & Schema Architecture** | • `trip_delay_predictions`<br>• 8 SQL Analytical Views<br>• Interactive Schema Inspector | • Random Forest delay prediction pipeline<br>• Python Flask microservice on port 5001<br>• Complex SQL aggregation & reporting engine<br>• Database schema, normalisation, and index design |
+| **Person 3** | **Analytics, AI/ML & Schema Architecture** | • `trip_delay_predictions`<br>• 8 SQL Analytical Views<br>• Interactive Schema Inspector | • Random Forest delay prediction pipeline<br>• Python FastAPI microservice on port 8000<br>• Complex SQL aggregation & reporting engine<br>• Database schema, normalisation, and index design |
 
 ---
 
@@ -73,11 +74,11 @@ RoadRunner follows a decoupled multi-tier microservice architecture:
                │ Connection Pool                       │ POST /predict
                │                                       ▼
 ┌──────────────▼─────────────┐           ┌───────────────────────────────┐
-│        MySQL 8.0           │           │   Python Flask ML Engine      │
-│  • BCNF Relational Schema  │           │         (Port 5001)           │
+│        MySQL 8.0           │           │   Python FastAPI ML Engine    │
+│  • BCNF Relational Schema  │           │         (Port 8000)           │
 │  • Stored Procedures       │           │  • scikit-learn Pipeline      │
 │  • Indexes & Views         │           │  • Random Forest Regressor    │
-│  • Audit Triggers          │           │  • Feature Transformer        │
+│  • Audit Triggers          │           │  • Uvicorn ASGI Server        │
 └────────────────────────────┘           └───────────────────────────────┘
 ```
 
@@ -106,36 +107,37 @@ The database consists of 8 interconnected core entities modeled in MySQL:
 -- 1. VEHICLES TABLE
 CREATE TABLE vehicles (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    registration_number VARCHAR(20) NOT NULL UNIQUE,
-    vehicle_type ENUM('BUS', 'TRUCK', 'VAN', 'CAR', 'MOTORCYCLE') NOT NULL,
-    make VARCHAR(50) NOT NULL,
-    model VARCHAR(50) NOT NULL,
-    year INT NOT NULL,
-    capacity INT NOT NULL,
-    fuel_type ENUM('PETROL', 'DIESEL', 'CNG', 'ELECTRIC', 'HYBRID') NOT NULL,
-    status ENUM('AVAILABLE', 'IN_USE', 'MAINTENANCE', 'RETIRED') DEFAULT 'AVAILABLE',
-    odometer DOUBLE NOT NULL DEFAULT 0,
+    registration_no VARCHAR(20) NOT NULL UNIQUE,
+    vin VARCHAR(40) UNIQUE,
+    make VARCHAR(60) NOT NULL,
+    model VARCHAR(60) NOT NULL,
+    manufacture_year INT,
+    vehicle_type VARCHAR(40) NOT NULL,
+    capacity DECIMAL(10,2) NOT NULL,
+    fuel_type ENUM('PETROL', 'DIESEL', 'CNG', 'ELECTRIC', 'HYBRID', 'OTHER') NOT NULL,
+    status ENUM('AVAILABLE', 'IN_USE', 'MAINTENANCE', 'RETIRED', 'INACTIVE') DEFAULT 'AVAILABLE',
+    odometer_km DECIMAL(12,2) NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_veh_status (status),
-    INDEX idx_veh_type (vehicle_type)
+    INDEX idx_veh_type (vehicle_type, status)
 ) ENGINE=InnoDB;
 
 -- 2. DRIVERS TABLE
 CREATE TABLE drivers (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
-    phone VARCHAR(20) NOT NULL UNIQUE,
-    licence_number VARCHAR(30) NOT NULL UNIQUE,
-    licence_expiry DATETIME NOT NULL,
-    address VARCHAR(255),
-    date_of_birth DATETIME,
-    status ENUM('AVAILABLE', 'ON_TRIP', 'ON_LEAVE', 'SUSPENDED', 'RETIRED') DEFAULT 'AVAILABLE',
-    hired_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    first_name VARCHAR(60) NOT NULL,
+    last_name VARCHAR(60) NOT NULL,
+    email VARCHAR(254) UNIQUE,
+    phone VARCHAR(25) NOT NULL UNIQUE,
+    licence_number VARCHAR(50) NOT NULL UNIQUE,
+    licence_expiry DATE NOT NULL,
+    status ENUM('AVAILABLE', 'ON_TRIP', 'ON_LEAVE', 'SUSPENDED', 'RETIRED', 'INACTIVE') DEFAULT 'AVAILABLE',
+    hired_at DATE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_drv_status (status)
+    INDEX idx_drv_status (status),
+    INDEX idx_drv_expiry (licence_expiry)
 ) ENGINE=InnoDB;
 
 -- 3. ROUTES TABLE
@@ -174,24 +176,27 @@ CREATE TABLE trips (
     FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE RESTRICT,
     FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE RESTRICT,
     INDEX idx_trp_status (status),
-    INDEX idx_trp_sched (scheduled_at)
+    INDEX idx_trp_sched (scheduled_at),
+    INDEX idx_trp_vehicle (vehicle_id),
+    INDEX idx_trp_driver (driver_id),
+    INDEX idx_trp_route (route_id)
 ) ENGINE=InnoDB;
 ```
 
 ### 4.3 Functional Dependencies & Normalization (1NF to BCNF)
 
 #### Functional Dependencies (FDs)
-1. **`Vehicle`**: `id` → `registration_number`, `vehicle_type`, `make`, `model`, `year`, `capacity`, `fuel_type`, `status`, `odometer`
-   - Candidate Key: `{id}`, `{registration_number}`.
-2. **`Driver`**: `id` → `name`, `email`, `phone`, `licence_number`, `licence_expiry`, `status`
-   - Candidate Keys: `{id}`, `{email}`, `{phone}`, `{licence_number}`.
+1. **`Vehicle`**: `id` → `registration_no`, `vin`, `make`, `model`, `manufacture_year`, `vehicle_type`, `capacity`, `fuel_type`, `status`, `odometer_km`
+   - Candidate Keys: `{id}`, `{registration_no}`, `{vin}`.
+2. **`Driver`**: `id` → `first_name`, `last_name`, `phone`, `email`, `licence_number`, `licence_expiry`, `status`, `hired_at`
+   - Candidate Keys: `{id}`, `{phone}`, `{licence_number}`, `{email}`.
 3. **`Route`**: `id` → `name`, `source`, `destination`, `distance_km`, `expected_duration`, `status`
    - Candidate Key: `{id}`.
-4. **`Trip`**: `id` → `route_id`, `vehicle_id`, `driver_id`, `scheduled_at`, `departed_at`, `arrived_at`, `status`, `delay_minutes`
+4. **`Trip`**: `id` → `route_id`, `vehicle_id`, `driver_id`, `scheduled_at`, `departed_at`, `arrived_at`, `status`, `delay_minutes`, `actual_distance_km`
    - Candidate Key: `{id}`.
 
 #### Normalization Proofs
-* **1NF**: All table columns are strictly atomic. There are no repeating groups or comma-separated lists (e.g., stops or maintenance items are stored as independent entities or standardized relations).
+* **1NF**: All table columns are strictly atomic. There are no repeating groups or comma-separated lists.
 * **2NF**: All relations are in 1NF, and every non-prime attribute is fully functionally dependent on the entire primary key (no partial dependencies on composite keys).
 * **3NF**: All relations are in 2NF, and no transitive dependencies exist ($X \rightarrow Y$ and $Y \rightarrow Z$). Non-key attributes depend exclusively on candidate keys.
 * **BCNF**: For every non-trivial functional dependency $X \rightarrow Y$, the determinant $X$ is a superkey. All foreign key references explicitly point to candidate keys (`id`), satisfying Boyce-Codd Normal Form.
@@ -221,7 +226,7 @@ ORDER BY total_trips DESC;
 ```sql
 SELECT 
     d.id,
-    d.name,
+    CONCAT(d.first_name, ' ', d.last_name) AS name,
     d.phone,
     COUNT(t.id) AS trips_completed,
     ROUND(AVG(COALESCE(t.delay_minutes, 0)), 1) AS avg_delay_minutes,
@@ -230,7 +235,7 @@ SELECT
 FROM drivers d
 JOIN trips t ON d.id = t.driver_id
 WHERE t.status = 'COMPLETED'
-GROUP BY d.id, d.name, d.phone
+GROUP BY d.id, d.first_name, d.last_name, d.phone
 HAVING COUNT(t.id) >= 2
 ORDER BY on_time_rate_pct DESC, trips_completed DESC;
 ```
@@ -257,18 +262,18 @@ ORDER BY avg_delay_min DESC;
 #### 4. Fuel Efficiency & Cost Per Kilometer (Cross-Table Metric Derivation)
 ```sql
 SELECT 
-    v.registration_number,
+    v.registration_no,
     v.vehicle_type,
     v.make,
     v.model,
-    ROUND(SUM(f.fuel_quantity), 1) AS total_litres,
-    ROUND(SUM(f.fuel_cost), 2) AS total_cost,
+    ROUND(SUM(f.quantity_litres), 1) AS total_litres,
+    ROUND(SUM(f.cost), 2) AS total_cost,
     ROUND(COALESCE(SUM(t.actual_distance_km), 0), 1) AS distance_travelled,
-    ROUND(SUM(f.fuel_cost) / NULLIF(SUM(t.actual_distance_km), 0), 2) AS cost_per_km
+    ROUND(SUM(f.cost) / NULLIF(SUM(t.actual_distance_km), 0), 2) AS cost_per_km
 FROM vehicles v
 JOIN fuel_logs f ON v.id = f.vehicle_id
 LEFT JOIN trips t ON v.id = t.vehicle_id AND t.status = 'COMPLETED'
-GROUP BY v.id, v.registration_number, v.vehicle_type, v.make, v.model
+GROUP BY v.id, v.registration_no, v.vehicle_type, v.make, v.model
 HAVING total_litres > 0
 ORDER BY total_cost DESC;
 ```
@@ -276,15 +281,15 @@ ORDER BY total_cost DESC;
 #### 5. Vehicle Maintenance Cost vs. Breakdown Frequency
 ```sql
 SELECT 
-    v.registration_number,
+    v.registration_no,
     v.vehicle_type,
     COUNT(m.id) AS service_count,
     ROUND(SUM(m.cost), 2) AS total_maintenance_spend,
     ROUND(AVG(m.cost), 2) AS avg_service_cost,
-    MAX(m.start_date) AS last_serviced_on
+    MAX(m.service_date) AS last_serviced_on
 FROM vehicles v
 JOIN maintenance_records m ON v.id = m.vehicle_id
-GROUP BY v.id, v.registration_number, v.vehicle_type
+GROUP BY v.id, v.registration_no, v.vehicle_type
 ORDER BY total_maintenance_spend DESC;
 ```
 
@@ -320,7 +325,7 @@ HAVING incident_count > (
 #### 8. Driver License Expiry & Compliance Monitoring
 ```sql
 SELECT 
-    name,
+    CONCAT(first_name, ' ', last_name) AS name,
     licence_number,
     licence_expiry,
     DATEDIFF(licence_expiry, CURDATE()) AS days_until_expiry,
@@ -444,76 +449,85 @@ The training pipeline transforms raw operational records into feature vectors:
 * `day_of_week`: Day index (0 = Monday, 6 = Sunday) to account for weekend vs. weekday traffic.
 * `historical_avg_delay`: Historical rolling mean delay for the route.
 * `active_incidents`: Real-time count of active road bottlenecks and incidents along the route.
+* `is_peak_hour`: Binary indicator flag derived from departure hour (7-10 AM, 5-8 PM).
+* `is_weekend`: Binary indicator flag derived from day of week (Saturday / Sunday).
 
 ### 5.2 Model Training & Comparison
-Two regression algorithms were evaluated using 5-fold cross-validation:
-1. **Random Forest Regressor** (100 estimators, max depth 8)
-2. **Gradient Boosting Regressor** (Learning rate 0.08, 120 estimators)
+Two regression algorithms were evaluated using synthetic trip patterns:
+1. **Linear Regression** (Baseline with StandardScaler)
+2. **Random Forest Regressor** (200 estimators, max depth 10, min samples leaf 5)
 
-The Random Forest model was selected for production deployment due to its superior variance reduction and resilience against outliers.
-
-```python
-# Pipeline Definition
-pipeline = Pipeline([
-    ('scaler', StandardScaler()),
-    ('regressor', RandomForestRegressor(n_estimators=100, max_depth=8, random_state=42))
-])
-pipeline.fit(X_train, y_train)
-```
+The Random Forest model was selected for production deployment due to its superior non-linear fitting and robustness against traffic noise.
 
 ### 5.3 Evaluation Metrics & Performance
 Evaluated on an independent 20% holdout test dataset:
 
 | Model | MAE (Minutes) | RMSE (Minutes) | $R^2$ Score |
 | :--- | :---: | :---: | :---: |
-| Linear Baseline | 14.82 min | 19.34 min | 0.461 |
-| Gradient Boosting | 6.84 min | 9.42 min | 0.812 |
-| **Random Forest (Production)** | **5.91 min** | **8.16 min** | **0.864** |
+| Linear Regression Baseline | 3.22 min | 4.02 min | 0.887 |
+| **Random Forest (Production)** | **3.08 min** | **3.89 min** | **0.895** |
 
-### 5.4 Flask Microservice Integration
-The trained model is serialized via `pickle` and served through a lightweight Flask API on port 5001.
+### 5.4 FastAPI Microservice Integration
+The trained model and metadata are serialized via `joblib` into `model.pkl`, `scaler.pkl`, and `model_metadata.json`, and served through a lightweight **FastAPI** service running with **Uvicorn** on port 8000.
 
-* When an operator queries a delay prediction or dispatches a trip:
-  1. Frontend sends route and vehicle parameters to Express (`POST /api/predictions/delay`).
-  2. Express queries MySQL for the route's current incident count and historical averages.
-  3. Express dispatches an internal HTTP request to Flask (`POST http://localhost:5001/predict`).
-  4. Flask returns the predicted delay in minutes and a feature importance breakdown.
-  5. Express logs the inference into MySQL table `trip_delay_predictions` for auditing and returns the result to the UI.
+* **Endpoints**:
+  - `GET /` — Microservice health check & model status
+  - `POST /predict` — Delay inference based on route & incident parameters
+  - `GET /model-info` — Model metadata, feature importance breakdown, and evaluation metrics
+* **Inference Lifecycle**:
+  1. Frontend submits route and scheduled departure to Express (`POST /api/predictions/delay`).
+  2. Express queries MySQL via Prisma for active incidents and route history.
+  3. Express sends inference payload to FastAPI (`POST http://localhost:8000/predict`).
+  4. FastAPI calculates delay and returns prediction alongside confidence score.
+  5. Express logs prediction into `trip_delay_predictions` for accuracy tracking and returns output to frontend.
 
 ---
 
 ## 6. Full REST API Specification
 
-### Person 1: Fleet Management (`/api`)
+### Person 1: Fleet & Resource Management (`/api`)
 * `GET /api/vehicles` — Retrieve all vehicles (supports `?status=` and `?type=`).
-* `POST /api/vehicles` — Add a new vehicle.
+* `POST /api/vehicles` — Add a new vehicle to fleet.
+* `GET /api/vehicles/:id` — Retrieve single vehicle with recent trips, fuel logs, and service records.
 * `PUT /api/vehicles/:id` — Update vehicle specifications or status.
 * `DELETE /api/vehicles/:id` — Remove vehicle from inventory.
-* `GET /api/drivers` — Retrieve all registered drivers.
+* `GET /api/drivers` — Retrieve all registered drivers (supports `?status=`).
 * `POST /api/drivers` — Register a driver with license validation.
+* `GET /api/drivers/:id` — Retrieve driver details and recent assignments.
 * `PUT /api/drivers/:id` — Modify driver record or active availability.
+* `DELETE /api/drivers/:id` — Remove driver from roster.
 * `GET /api/fuel` — Retrieve fuel logs with vehicle details.
 * `POST /api/fuel` — Log a refueling transaction.
-* `GET /api/maintenance` — Retrieve maintenance records.
+* `PUT /api/fuel/:id` — Update fuel log record.
+* `DELETE /api/fuel/:id` — Delete a fuel log entry.
+* `GET /api/maintenance` — Retrieve maintenance records (supports `?status=` and `?vehicleId=`).
 * `GET /api/maintenance/due` — Retrieve vehicles due for service within 7 days.
 * `POST /api/maintenance` — Schedule a maintenance service.
+* `PUT /api/maintenance/:id` — Update maintenance record status or cost.
+* `DELETE /api/maintenance/:id` — Cancel or delete a maintenance record.
 
-### Person 2: Operations & Transit (`/api`)
-* `GET /api/routes` — Retrieve all registered transit routes.
-* `POST /api/routes` — Register a new route pair.
-* `GET /api/trips` — Retrieve scheduled/active trips (supports `?status=`, `?vehicleId=`).
+### Person 2: Operations & Transit Control (`/api`)
+* `GET /api/routes` — Retrieve all registered routes (supports `?status=` and `?search=`).
+* `POST /api/routes` — Register a new transit route pair.
+* `GET /api/routes/:id` — Retrieve route geometry, distance, and recent trips.
+* `PUT /api/routes/:id` — Update route parameters or status.
+* `DELETE /api/routes/:id` — Deactivate route.
+* `GET /api/trips` — Retrieve scheduled/active trips (supports `?status=`, `?vehicleId=`, `?driverId=`, `?routeId=`).
 * `POST /api/trips` — Dispatch a trip (triggers automated vehicle & driver status transitions).
-* `PUT /api/trips/:id` — Update trip status (`IN_PROGRESS`, `COMPLETED`, `CANCELLED`).
-* `GET /api/incidents` — Retrieve traffic incident logs.
+* `GET /api/trips/:id` — Retrieve trip details and timeline.
+* `PUT /api/trips/:id` — Update trip state (`IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `DELAYED`).
+* `GET /api/incidents` — Retrieve traffic incident logs (supports `?status=`, `?severity=`, `?routeId=`).
 * `POST /api/incidents` — Report an incident on a route.
-* `PUT /api/incidents/:id` — Resolve or escalate an incident.
+* `GET /api/incidents/:id` — Retrieve incident detail.
+* `PUT /api/incidents/:id` — Resolve or update an incident.
+* `DELETE /api/incidents/:id` — Delete an incident report.
 
 ### Person 3: Analytics, Schema & Predictions (`/api`)
-* `GET /api/reports/fleet` — Execute SQL Fleet Utilization query.
-* `GET /api/reports/fuel` — Execute SQL Fuel Efficiency analysis.
-* `GET /api/reports/trips` — Execute SQL Trip Delay & Punctuality query.
-* `GET /api/reports/incidents` — Execute Incident Severity breakdown query.
-* `POST /api/predictions/delay` — Trigger AI delay prediction microservice and log output.
+* `GET /api/reports/fleet` — Fleet utilization and aggregate operational metrics.
+* `GET /api/reports/fuel` — Fuel expenditure, fleet average, and high-consumption vehicles.
+* `GET /api/reports/trips` — Driver trips, completion statistics, and delay per route.
+* `GET /api/reports/incidents` — Incident density, severity distribution, and maintenance due.
+* `POST /api/predictions/delay` — Trigger AI delay prediction microservice and persist record.
 * `GET /api/predictions/delay` — Retrieve historical prediction logs.
 * `GET /api/schema` — Retrieve full relational schema metadata, tables, columns, and FDs.
 
@@ -521,10 +535,10 @@ The trained model is serialized via `pickle` and served through a lightweight Fl
 
 ## 7. Frontend Architecture & UI Modules
 
-The frontend is built with **React 18** and **Tailwind CSS**, featuring dark glassmorphic styling, responsive data tables, charts, and modal-driven workflows:
+The frontend is built with **React 19**, **Vite**, and **Tailwind CSS**, featuring responsive data tables, analytical charts (Recharts), and modal-driven workflows:
 
 * **Executive Dashboard**: Real-time KPI stat cards, fleet status breakdown, and delay trend visualizations.
-* **Fleet Management**: Interactive vehicle grid, driver compliance cards, and fuel cost tracking.
+* **Fleet Management**: Interactive vehicle grid, driver compliance cards, fuel logs, and maintenance scheduler.
 * **Trip Dispatcher**: Modal-driven trip scheduling with live driver/vehicle availability checks.
 * **Traffic Monitor**: Incident tracker with severity badges and resolution triggers.
 * **AI Prediction Studio**: Interactive delay estimator displaying predicted minutes, delay categories (On-Time, Minor, Heavy), and confidence scores.
@@ -536,17 +550,17 @@ The frontend is built with **React 18** and **Tailwind CSS**, featuring dark gla
 
 ### Prerequisites
 * **Node.js** (v18.x or later)
-* **Python** (v3.9 or later)
+* **Python** (v3.10 or later)
 * **MySQL Server** (v8.0 or later)
-* **npm** or **yarn**
+* **npm**
 
 ---
 
 ### Step 1: Database Setup
 1. Start your local MySQL service.
-2. Create a fresh database:
+2. Create the application database:
 ```sql
-CREATE DATABASE roadrunner_db;
+CREATE DATABASE roadrunner CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
 ---
@@ -556,21 +570,22 @@ CREATE DATABASE roadrunner_db;
 ```bash
 cd backend
 ```
-2. Create `.env` file (or copy `.env.example`):
+2. Configure `.env` file (copy from `.env.example`):
 ```env
+DATABASE_URL="mysql://root:yourpassword@localhost:3306/roadrunner"
 PORT=5000
-DATABASE_URL="mysql://root:yourpassword@localhost:3306/roadrunner_db"
-ML_SERVICE_URL="http://localhost:5001"
+AI_SERVICE_URL="http://localhost:8000"
+JWT_SECRET="roadrunner-secret-2026"
 ```
 3. Install dependencies:
 ```bash
 npm install
 ```
-4. Push Prisma schema to MySQL:
+4. Push Prisma schema migrations to MySQL:
 ```bash
-npx prisma db push
+npx prisma migrate dev --name init
 ```
-5. Seed database with 50+ realistic records across all tables:
+5. Seed database with initial realistic records:
 ```bash
 node src/seed.js
 ```
@@ -583,9 +598,9 @@ npm run dev
 ---
 
 ### Step 3: AI/ML Microservice Setup
-1. Navigate to the `ai-ml` directory:
+1. Open a new terminal and navigate to `ai-ml`:
 ```bash
-cd ../ai-ml
+cd ai-ml
 ```
 2. Create and activate a Python virtual environment:
 ```bash
@@ -604,20 +619,20 @@ pip install -r requirements.txt
 4. Train the delay prediction model:
 ```bash
 python train.py
-# Outputs model.pkl, metrics, and test evaluation report
+# Outputs model.pkl, scaler.pkl, and model_metadata.json
 ```
-5. Start the Flask prediction microservice:
+5. Start the FastAPI prediction microservice:
 ```bash
-python app.py
-# Flask microservice listening on http://localhost:5001
+uvicorn app:app --reload --port 8000
+# FastAPI service running on http://localhost:8000
 ```
 
 ---
 
 ### Step 4: Frontend Setup
-1. Navigate to the `frontend` directory:
+1. Open a new terminal and navigate to `frontend`:
 ```bash
-cd ../frontend
+cd frontend
 ```
 2. Install dependencies:
 ```bash
@@ -632,60 +647,40 @@ npm run dev
 
 ---
 
-## 👥 Authors & Team Contributions
-* **Person 1**: Fleet, Driver, Fuel & Maintenance Subsystem
-* **Person 2**: Routes, Trips, Dispatching & Traffic Incidents Subsystem
-* **Person 3**: Analytics Engine, AI/ML Prediction Pipeline, Schema Architecture
-# RoadRunner
-Traffic and Fleet Management System. This repository is being built feature by feature.
+### Workspace Shortcut Scripts (Root Directory)
+From the root repository directory, you can also run all subsystems directly:
 
-## Person 1 module: Fleet and Driver Management
-Owns vehicles, drivers, fuel logs, and maintenance records. The backend and database schema live in `backend/`; the React interface lives in `frontend/`.
-
-### Local database setup
-Create a MySQL database named `roadrunner` and a local application user in MySQL Workbench. Keep credentials in `backend/.env` (never commit it):
-
-```sql
-CREATE DATABASE roadrunner CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE DATABASE roadrunner_shadow CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER 'roadrunner_app'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
-GRANT ALL PRIVILEGES ON roadrunner.* TO 'roadrunner_app'@'localhost';
-GRANT ALL PRIVILEGES ON roadrunner_shadow.* TO 'roadrunner_app'@'localhost';
-```
-
-Configure `backend/.env` from the example and set your real password. In PowerShell:
-
-```powershell
-cd D:\Projects\RoadRunner\backend
-Copy-Item .env.example .env
-notepad .env
-```
-
-Then return to the repository root and run the migration and optional seed. Root shortcuts delegate to the right app folder:
-
-```powershell
-cd D:\Projects\RoadRunner
-npm run db:migrate
-npm run db:seed
+```bash
+# Start backend API (Port 5000)
 npm run dev:backend
-```
 
-The API listens on `http://localhost:4000`; check `GET /api/health`.
-
-### Person 1 API
-- `/api/vehicles` and `/api/vehicles/:id`: list/search/filter, create, retrieve, update, deactivate
-- `/api/drivers` and `/api/drivers/:id`: list/search/filter, create, retrieve, update, deactivate
-- `/api/fuel`, `/api/fuel/:id`, and `/api/fuel/summary`: list/filter, create, update, delete, per-vehicle totals
-- `/api/maintenance` and `/api/maintenance/:id`: list/filter due items, create, update, cancel
-
-Vehicle and driver deletion is soft deactivation so historical records and future trip references remain valid. See `backend/PERSON1.md` for keys, functional dependencies, normalization, constraints, indexes, SQL demonstrations, and verification steps. Import `backend/postman/RoadRunner-Person1.postman_collection.json` into Postman to exercise the API flows.
-
-### Frontend
-From the repository root, in a separate PowerShell terminal:
-
-```powershell
+# Start frontend UI (Port 5173)
 npm run dev:frontend
+
+# Build frontend for production
+npm run build:frontend
+
+# Run database migration
+npm run db:migrate
+
+# Seed database with sample data
+npm run db:seed
+
+# Run API test suite
+npm run test
 ```
 
-The UI defaults to `http://localhost:4000/api`. Set `VITE_API_URL` if the backend is hosted elsewhere. See `backend/PERSON1.md` for schema notes and SQL demonstrations.
+---
 
+## 9. Authors & Subsystem Documentation
+
+* **Person 1 — Fleet & Resource Management**:
+  - Vehicles, Drivers, Fuel Logs, Maintenance Records
+  - Reference: `backend/PERSON1.md`
+  - Postman Collection: `backend/postman/RoadRunner-Person1.postman_collection.json`
+* **Person 2 — Operations & Transit Control**:
+  - Routes, Trips, Traffic Incidents, ACID State Transitions
+  - Reference: `backend/PERSON2.md`
+* **Person 3 — Analytics & AI/ML Subsystem**:
+  - Trip Delay Random Forest Regression Pipeline, FastAPI Microservice, 8 Core SQL Analytical Views
+  - Reference: `ai-ml/README.py`, `backend/prisma/demonstrations.sql`

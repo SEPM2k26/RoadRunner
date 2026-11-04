@@ -88,12 +88,12 @@ function tripInput(body, partial = false) {
     data.delayMinutes = result.value;
   }
   if (data.passengerCount !== undefined) {
-    const result = parseNumber(data.passengerCount, 'Passenger count', { min: 0, strictMin: true, optional: true });
+    const result = parseNumber(data.passengerCount, 'Passenger count', { min: 0, optional: true });
     if (result.error) return result;
     data.passengerCount = result.value;
   }
   if (data.cargoWeightKg !== undefined) {
-    const result = parseNumber(data.cargoWeightKg, 'Cargo weight', { min: 0, strictMin: true, optional: true });
+    const result = parseNumber(data.cargoWeightKg, 'Cargo weight', { min: 0, optional: true });
     if (result.error) return result;
     data.cargoWeightKg = result.value;
   }

@@ -37,8 +37,8 @@ router.get('/fleet', async (req, res) => {
       driversByStatus,
       tripsByStatus,
       totalIncidents,
-      avgDelayMinutes: avgDelay._avg.delayMinutes ?? 0,
-      totalFuelCost: totalFuelCost._sum.cost ?? 0,
+      avgDelayMinutes: avgDelay?._avg?.delayMinutes ?? 0,
+      totalFuelCost: totalFuelCost?._sum?.cost ?? 0,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -70,13 +70,13 @@ router.get('/fuel', async (req, res) => {
     const enriched = fuelPerVehicle.map(f => ({
       ...f,
       _sum: {
-        cost: Number(f._sum.cost || 0),
-        fuelCost: Number(f._sum.cost || 0),
-        quantityLitres: Number(f._sum.quantityLitres || 0),
-        fuelQuantity: Number(f._sum.quantityLitres || 0),
+        cost: Number(f._sum?.cost || 0),
+        fuelCost: Number(f._sum?.cost || 0),
+        quantityLitres: Number(f._sum?.quantityLitres || 0),
+        fuelQuantity: Number(f._sum?.quantityLitres || 0),
       },
       _avg: {
-        cost: Number(f._avg.cost || 0),
+        cost: Number(f._avg?.cost || 0),
       },
       vehicle: vehicleMap[f.vehicleId],
     }));
@@ -144,7 +144,7 @@ router.get('/trips', async (req, res) => {
 
     // Routes above threshold (HAVING equivalent)
     const aboveThreshold = delayPerRouteEnriched.filter(
-      d => (d._avg.delayMinutes || 0) > Number(delayThreshold)
+      d => (d._avg?.delayMinutes || 0) > Number(delayThreshold)
     );
 
     res.json({
